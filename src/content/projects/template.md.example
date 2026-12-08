@@ -7,7 +7,8 @@ tab: "in-camera-vfx"                  # required: "in-camera-vfx" | "performance
 category: "Media System"              # required: free text, groups projects in the tab
 order: 1                              # optional: lower number = shown first within the category
 status: "active"                      # optional: "active" | "wip" | "planned"
-cover: "/images/my-project.jpg"       # optional: path inside /public  OR a full https:// URL
+cover: "/images/my-project.jpg"       # optional: a file that exists under /public (else the card shows "No image yet") OR a full https:// URL.
+                                      # Without this field the image with the same name as this file is used (public/images/<name>.jpg|.png|.gif|.webp)
 youtubeId: "dQw4w9WgXcQ"              # optional: YouTube video ID (the part after v= in the URL)
 ---
 
