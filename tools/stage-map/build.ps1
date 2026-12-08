@@ -8,6 +8,7 @@
 # you last ran decrypt.ps1 or build.ps1): run decrypt.ps1, which keeps your source as src\index.html.bak.
 # To change the password on purpose, add -NewPassword: neither check applies then, so run decrypt.ps1
 # (with the current password) first, to be sure src is the published map.
+# With no published map at all, -NewPassword is the only way to build.
 param([switch]$NewPassword)
 $ErrorActionPreference = 'Stop'
 $qui = $PSScriptRoot
@@ -22,6 +23,8 @@ if (-not (Test-Path $src)) { throw "Missing $src. Recover it from the published 
 # a new password only: the page is public and the salt too, so a short one could be guessed offline (--short below only hides StatiCrypt's own warning)
 if ($NewPassword -and $env:STATICRYPT_PASSWORD.Length -lt 14) { throw 'A new password must be at least 14 characters.' }
 $pubblicata = Join-Path $radice 'public\stage-map\index.html'
+# no published map: there is nothing to check the password against, so only -NewPassword (with its 14-character minimum) can build
+if (-not (Test-Path $pubblicata) -and -not $NewPassword) { throw 'public\stage-map\index.html does not exist, so there is no published map to check the password against. To publish the first one run build.ps1 -NewPassword.' }
 if ((Test-Path $pubblicata) -and -not $NewPassword) {
   # the check opens the local copy: it has to be the one origin/main publishes, not an older one
   Assert-PublishedOnOrigin $radice

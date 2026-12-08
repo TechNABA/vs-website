@@ -43,6 +43,7 @@ Run `build.ps1 -NewPassword` with the new password in `$env:STATICRYPT_PASSWORD`
 password must be at least 14 characters: the page and its salt are public, so a short one could be guessed
 offline. Visitors who ticked "remember me" are asked for the new one. Without `-NewPassword` the script refuses a password
 that does not open the published map, so a typo cannot lock everyone out.
+If `public/stage-map/index.html` does not exist there is nothing to check against, so `-NewPassword` is the only way to build.
 
 With `-NewPassword` the script cannot check that `src/index.html` starts from the published map (it has only the
 new password): run `decrypt.ps1` with the current password first.
