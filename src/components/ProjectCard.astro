@@ -8,6 +8,8 @@ export interface Props {
 
 const { title, slug, cover, status = 'active' } = Astro.props;
 
+// The card is a <button>, which can only hold phrasing content: spans with display:block, not h3/div.
+// The cover has an empty alt: the title is already the button's name, and a screen reader would say it twice.
 const statusLabel = status === 'wip' ? ' (WIP)' : status === 'planned' ? ' (Planned)' : '';
 ---
 
@@ -17,23 +19,23 @@ const statusLabel = status === 'wip' ? ' (WIP)' : status === 'planned' ? ' (Plan
   data-slug={slug}
   class="group block text-left w-full bg-card-bg hover:bg-card-bg-hover rounded-lg shadow-card hover:shadow-card-hover transition-all overflow-hidden border border-border-subtle focus:outline-none focus:ring-1 focus:ring-white/30"
 >
-  <div class="px-5 pt-4 pb-3">
-    <h3 class="text-[15px] font-semibold text-text-primary leading-tight">
+  <span class="block px-5 pt-4 pb-3">
+    <span class="block text-[15px] font-semibold text-text-primary leading-tight">
       {title}{statusLabel}
-    </h3>
-  </div>
-  <div class="aspect-[16/10] bg-black relative overflow-hidden">
+    </span>
+  </span>
+  <span class="block aspect-[16/10] bg-black relative overflow-hidden">
     {cover ? (
       <img
         src={cover}
-        alt={title}
+        alt=""
         class="w-full h-full object-cover"
         loading="lazy"
       />
     ) : (
-      <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-neutral-900 to-black">
+      <span class="w-full h-full flex items-center justify-center bg-gradient-to-br from-neutral-900 to-black">
         <span class="text-neutral-700 text-[10px] tracking-[0.2em] uppercase">No image yet</span>
-      </div>
+      </span>
     )}
-  </div>
+  </span>
 </button>
