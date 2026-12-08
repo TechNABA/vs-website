@@ -78,8 +78,9 @@ const dataJson = JSON.stringify(payload);
   const videoEl = document.getElementById('project-modal-video');
 
   // ---- Minimal Markdown → HTML converter (covers what our project files use) ----
-  // Supports: **bold**, *italic*, paragraphs, bullet lists, [links](url)
-  // NOT a full Markdown parser — just enough for our content.
+  // Supports: **bold**, *italic*, paragraphs, "- " bullet lists, [links](url), a line that is only **bold** (small heading).
+  // NOT a full Markdown parser — just enough for our content. The accepted subset is written down in
+  // src/content/projects/template.md.example: keep the two in step.
   function mdToHtml(md) {
     if (!md) return '';
     const lines = md.split(/\r?\n/);
@@ -94,15 +95,26 @@ const dataJson = JSON.stringify(payload);
       }
     };
 
-    // the body goes into innerHTML: the text is escaped first, then the inline markup is added back
+    const emphasis = (s) => s
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+    // the body goes into innerHTML: the text is escaped first, then the inline markup is added back.
+    // Links are taken out first and leave a placeholder (NUL + index + NUL), so bold and italic never reach a URL
     const inline = (text) => {
-      return esc(text)
-        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, label, url) => {
-          const href = url.trim();
-          return safeHref(href) ? `<a href="${href}" target="_blank" rel="noopener">${label}</a>` : label;
-        });
+      const links = [];
+      const withoutLinks = esc(text.replace(/\0/g, '')).replace(
+        // the URL has no spaces and may hold one level of balanced parentheses: https://en.wikipedia.org/wiki/Foo_(bar)
+        /\[([^\]]+)\]\(\s*((?:[^()\s]|\([^()\s]*\))+)\s*\)/g,
+        (m, label, url) => {
+          if (!safeHref(url)) return label;
+          links.push({ label, url });
+          return `\0${links.length - 1}\0`;
+        }
+      );
+      return emphasis(withoutLinks).replace(/\0(\d+)\0/g, (m, i) =>
+        `<a href="${links[i].url}" target="_blank" rel="noopener">${emphasis(links[i].label)}</a>`
+      );
     };
 
     for (const raw of lines) {

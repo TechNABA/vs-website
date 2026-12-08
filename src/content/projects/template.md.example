@@ -1,6 +1,15 @@
 ---
 # Copy this file, rename it to "your-project-slug.md" (lowercase, hyphens, no spaces)
 # Fill in the fields below and write the body in the space after the second "---".
+#
+# The body is NOT full Markdown: the page converts a small subset in the browser (see ProjectModal.astro). It handles
+#   - blank-line separated paragraphs, and bullet lists, one line per item, each starting with "- "
+#   - **bold**, *italic*, and [text](url)
+#   - a line that is only **bold** (no other text on it) becomes a small heading
+# Links: only http(s), mailto and relative paths become links, anything else stays plain text. No spaces in the URL;
+# one level of parentheses is fine, [text](https://en.wikipedia.org/wiki/Foo_(bar)).
+# Not supported, shown as typed: numbered lists, # headings, code, tables, quotes, nested lists, "* " bullets, HTML.
+# Images are not supported either: ![alt](url) comes out as "!" and a link.
 
 title: "Project Title Here"           # required
 tab: "in-camera-vfx"                  # required: "in-camera-vfx" | "performance-capture" | "video"
@@ -16,5 +25,4 @@ youtubeId: "dQw4w9WgXcQ"              # optional: YouTube video ID (the part aft
 - Second bullet
 - Third bullet
 
-You can also write plain paragraphs here. Markdown works:
-**bold**, *italic*, [links](https://example.com), etc.
+You can also write plain paragraphs here, with **bold**, *italic* and [links](https://example.com).
