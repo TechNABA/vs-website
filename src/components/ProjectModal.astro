@@ -156,6 +156,25 @@ const dataJson = JSON.stringify(payload);
   // the card that opened the modal: the focus goes back to it on close
   let opener = null;
 
+  // aria-modal does not keep Tab from reaching the page behind the modal: while it is open everything else is made
+  // inert. The modal sits inside <main>, so the siblings are taken at every level up to <body>.
+  let inerted = [];
+  function setBackgroundInert(on) {
+    if (on) {
+      for (let el = modal; el !== document.body; el = el.parentElement) {
+        for (const sibling of el.parentElement.children) {
+          if (sibling !== el && !sibling.inert && sibling.tagName !== 'SCRIPT') {
+            sibling.inert = true;
+            inerted.push(sibling);
+          }
+        }
+      }
+    } else {
+      inerted.forEach((el) => { el.inert = false; });
+      inerted = [];
+    }
+  }
+
   function openModal(slug, from) {
     const p = projects.find((x) => x.slug === slug);
     if (!p) return;
@@ -199,6 +218,7 @@ const dataJson = JSON.stringify(payload);
     modal.classList.remove('hidden');
     modal.classList.add('flex');
     document.body.style.overflow = 'hidden';
+    setBackgroundInert(true);
     // Reset scroll on reopen
     modalContent.scrollTop = 0;
     // the focus moves into the dialog (Esc then reaches the page, Tab starts from the dialog)
@@ -211,6 +231,8 @@ const dataJson = JSON.stringify(payload);
     modal.classList.add('hidden');
     modal.classList.remove('flex');
     document.body.style.overflow = '';
+    // before the focus goes back: an inert card cannot take it
+    setBackgroundInert(false);
     if (opener) { opener.focus(); opener = null; }
   }
 
