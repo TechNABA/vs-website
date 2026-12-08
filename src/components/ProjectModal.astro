@@ -212,11 +212,13 @@ const dataJson = JSON.stringify(payload);
 
   // Close handlers
   closeBtn.addEventListener('click', closeModal);
-  // Click on the backdrop, pressed and released there: a text selection that ends outside the box does not close it
+  // Close only if the press and the release both happened on the backdrop. The click event is not used: a press on
+  // the backdrop released inside the box (or a text selection that ends outside it) still fires a click on the modal
   let pressedOnBackdrop = false;
-  modal.addEventListener('mousedown', (e) => { pressedOnBackdrop = e.target === modal; });
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal && pressedOnBackdrop) closeModal();
+  modal.addEventListener('pointerdown', (e) => { pressedOnBackdrop = e.target === modal; });
+  modal.addEventListener('pointerup', (e) => {
+    if (pressedOnBackdrop && e.target === modal) closeModal();
+    pressedOnBackdrop = false;
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
