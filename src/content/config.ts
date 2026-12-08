@@ -9,7 +9,6 @@ const projects = defineCollection({
     order: z.number().default(999),
     status: z.enum(['active', 'wip', 'planned']).default('active'),
     cover: z.string().optional(), // path to image in /public or external URL
-    author: z.string().optional(), // no longer displayed, kept for backward compatibility
     // YouTube video ID: the 11-character code after v= in the URL.
     // Validated here so a malformed id fails the build instead of silently
     // producing a broken player in the modal.
