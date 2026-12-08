@@ -2,7 +2,8 @@
 # Usage, from any folder:
 #   $env:STATICRYPT_PASSWORD = '<password>'; & .\tools\stage-map\build.ps1
 # Then commit public/stage-map/index.html and push: the site deploys on push to main.
-# It refuses a password that does not open the published map (a typo would lock everyone out);
+# It refuses a password that does not open the published map (a typo would lock everyone out),
+# checked against the copy on origin/main (git fetch first: run git pull if it differs);
 # to change the password on purpose, add -NewPassword.
 param([switch]$NewPassword)
 $ErrorActionPreference = 'Stop'
@@ -17,6 +18,11 @@ if (-not (Test-Path $src)) { throw "Missing $src. Recover it from the published 
 if ($env:STATICRYPT_PASSWORD.Length -lt 14) { throw 'The password is shorter than 14 characters.' }
 $pubblicata = Join-Path $radice 'public\stage-map\index.html'
 if ((Test-Path $pubblicata) -and -not $NewPassword) {
+  # the check opens the local copy: it has to be the one origin/main publishes, not an older one
+  & git -C $radice fetch --quiet origin main
+  if ($LASTEXITCODE -ne 0) { throw 'git fetch failed (offline?): cannot tell whether public/stage-map/index.html is the published one. Retry when online.' }
+  & git -C $radice diff --quiet origin/main -- public/stage-map/index.html
+  if ($LASTEXITCODE -ne 0) { throw "public/stage-map/index.html differs from origin/main (git exit code $LASTEXITCODE). Run git pull first; if the difference is your own build, push it." }
   $salt = (Get-Content (Join-Path $qui 'staticrypt.json') -Raw | ConvertFrom-Json).salt
   $prova = $out   # git-ignored: the plaintext of the check never lands in a tracked folder
   if (Test-Path $prova) { Remove-Item -Recurse -Force $prova }
