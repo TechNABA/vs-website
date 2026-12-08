@@ -19,10 +19,11 @@ import path from 'node:path';
 const PUBLIC_IMAGES_DIR = path.resolve('./public/images');
 const EXTENSIONS = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
 
-// Cache the directory listing so we don't re-scan on every card
+// Cache the directory listing so we don't re-scan on every card; only in the build, so that in
+// `npm run dev` an image added to public/images shows up without a restart
 let cachedFiles: string[] | null = null;
 function listImageFiles(): string[] {
-  if (cachedFiles !== null) return cachedFiles;
+  if (import.meta.env.PROD && cachedFiles !== null) return cachedFiles;
   try {
     cachedFiles = fs.readdirSync(PUBLIC_IMAGES_DIR);
   } catch (e) {
