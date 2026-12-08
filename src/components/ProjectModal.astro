@@ -141,9 +141,13 @@ const dataJson = JSON.stringify(payload);
     return s === 'wip' ? 'WIP' : s === 'planned' ? 'Planned' : null;
   }
 
-  function openModal(slug) {
+  // the card that opened the modal: the focus goes back to it on close
+  let opener = null;
+
+  function openModal(slug, from) {
     const p = projects.find((x) => x.slug === slug);
     if (!p) return;
+    opener = from;
 
     titleEl.textContent = p.title;
     bodyEl.innerHTML = mdToHtml(p.body);
@@ -185,6 +189,8 @@ const dataJson = JSON.stringify(payload);
     document.body.style.overflow = 'hidden';
     // Reset scroll on reopen
     modalContent.scrollTop = 0;
+    // the focus moves into the dialog (Esc then reaches the page, Tab starts from the dialog)
+    closeBtn.focus();
   }
 
   function closeModal() {
@@ -193,13 +199,14 @@ const dataJson = JSON.stringify(payload);
     modal.classList.add('hidden');
     modal.classList.remove('flex');
     document.body.style.overflow = '';
+    if (opener) { opener.focus(); opener = null; }
   }
 
   // Bind card clicks
   document.querySelectorAll('[data-project-card]').forEach((card) => {
     card.addEventListener('click', () => {
       const slug = card.getAttribute('data-slug');
-      if (slug) openModal(slug);
+      if (slug) openModal(slug, card);
     });
   });
 
