@@ -31,8 +31,9 @@ The push to `main` deploys the site in about two minutes.
 
 ## Change the password
 
-Run `build.ps1 -NewPassword` with the new password in `$env:STATICRYPT_PASSWORD`, commit and push. Visitors
-who ticked "remember me" are asked for the new one. Without `-NewPassword` the script refuses a password
+Run `build.ps1 -NewPassword` with the new password in `$env:STATICRYPT_PASSWORD`, commit and push. The new
+password must be at least 14 characters: the page and its salt are public, so a short one could be guessed
+offline. Visitors who ticked "remember me" are asked for the new one. Without `-NewPassword` the script refuses a password
 that does not open the published map, so a typo cannot lock everyone out.
 
 A new password does not cut off whoever has the old one: every earlier encrypted version of the map

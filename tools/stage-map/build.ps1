@@ -14,8 +14,8 @@ $out = Join-Path $qui 'out'
 
 if (-not $env:STATICRYPT_PASSWORD) { throw 'Set $env:STATICRYPT_PASSWORD first (the password is never stored in the repo).' }
 if (-not (Test-Path $src)) { throw "Missing $src. Recover it from the published page with decrypt.ps1." }
-# the page is public and the salt too: a short password could be guessed offline (--short below only hides StatiCrypt's own warning)
-if ($env:STATICRYPT_PASSWORD.Length -lt 14) { throw 'The password is shorter than 14 characters.' }
+# a new password only: the page is public and the salt too, so a short one could be guessed offline (--short below only hides StatiCrypt's own warning)
+if ($NewPassword -and $env:STATICRYPT_PASSWORD.Length -lt 14) { throw 'A new password must be at least 14 characters.' }
 $pubblicata = Join-Path $radice 'public\stage-map\index.html'
 if ((Test-Path $pubblicata) -and -not $NewPassword) {
   # the check opens the local copy: it has to be the one origin/main publishes, not an older one
