@@ -3,14 +3,19 @@
 #   $env:STATICRYPT_PASSWORD = '<password>'; & .\tools\stage-map\build.ps1
 # Then commit public/stage-map/index.html and push: the site deploys on push to main.
 # It refuses a password that does not open the published map (a typo would lock everyone out),
-# checked against the copy on origin/main (git fetch first: run git pull if it differs);
-# to change the password on purpose, add -NewPassword.
+# checked against the copy on origin/main (git fetch first: run git pull if it differs).
+# It also refuses a source that does not start from the map published now (another machine updated it since
+# you last ran decrypt.ps1 or build.ps1): run decrypt.ps1, which keeps your source as src\index.html.bak.
+# To change the password on purpose, add -NewPassword: neither check applies then, so run decrypt.ps1
+# (with the current password) first, to be sure src is the published map.
 param([switch]$NewPassword)
 $ErrorActionPreference = 'Stop'
 $qui = $PSScriptRoot
+. (Join-Path $qui 'common.ps1')
 $radice = (Resolve-Path (Join-Path $qui '..\..')).Path
 $src = Join-Path $qui 'src\index.html'
 $out = Join-Path $qui 'out'
+$registro = Join-Path $qui 'src\published.sha256'   # hash of the published map that src\index.html comes from (git-ignored, like src)
 
 if (-not $env:STATICRYPT_PASSWORD) { throw 'Set $env:STATICRYPT_PASSWORD first (the password is never stored in the repo).' }
 if (-not (Test-Path $src)) { throw "Missing $src. Recover it from the published page with decrypt.ps1." }
@@ -19,10 +24,7 @@ if ($NewPassword -and $env:STATICRYPT_PASSWORD.Length -lt 14) { throw 'A new pas
 $pubblicata = Join-Path $radice 'public\stage-map\index.html'
 if ((Test-Path $pubblicata) -and -not $NewPassword) {
   # the check opens the local copy: it has to be the one origin/main publishes, not an older one
-  & git -C $radice fetch --quiet origin main
-  if ($LASTEXITCODE -ne 0) { throw 'git fetch failed (offline?): cannot tell whether public/stage-map/index.html is the published one. Retry when online.' }
-  & git -C $radice diff --quiet origin/main -- public/stage-map/index.html
-  if ($LASTEXITCODE -ne 0) { throw "public/stage-map/index.html differs from origin/main (git exit code $LASTEXITCODE). Run git pull first; if the difference is your own build, push it." }
+  Assert-PublishedOnOrigin $radice
   $salt = (Get-Content (Join-Path $qui 'staticrypt.json') -Raw | ConvertFrom-Json).salt
   $prova = $out   # git-ignored: the plaintext of the check never lands in a tracked folder
   if (Test-Path $prova) { Remove-Item -Recurse -Force $prova }
@@ -31,10 +33,19 @@ if ((Test-Path $pubblicata) -and -not $NewPassword) {
     # A wrong password is reported on stdout with exit 0: the outcome is whether the file was written.
     & npx --yes staticrypt@3.5.4 $pubblicata --decrypt -d $prova -c false -s $salt | Out-Null
     $apre = ($LASTEXITCODE -eq 0) -and (Test-Path (Join-Path $prova 'index.html'))
+    if ($apre) { $base = Get-MapHash (Join-Path $prova 'index.html') }
   } finally {
     if (Test-Path $prova) { Remove-Item -Recurse -Force $prova }
   }
   if (-not $apre) { throw 'This password does not open the published map. Check it; to change the password on purpose, run build.ps1 -NewPassword.' }
+  # the source has to start from the map published now: otherwise this build erases what another machine published since
+  $registrato = if (Test-Path $registro) { ([string](Get-Content $registro -Raw)).Trim() }
+  if (-not $registrato) {
+    # first build after this check was added (or src copied by hand): nothing to compare with, so it goes on and records the new state
+    Write-Warning 'No record of which published map src\index.html comes from, so it is assumed to start from the one published now. If another machine changed the map since you last took the source, stop now and run decrypt.ps1 (it keeps your source as src\index.html.bak).'
+  } elseif ($registrato -ne $base) {
+    throw 'src\index.html does not start from the published map: the published page changed since you last ran decrypt.ps1 or build.ps1 here (another machine updated it). Building now would erase that update. Run decrypt.ps1: it puts the published map in src\ and keeps your current source as src\index.html.bak; copy your edits from there, then build again.'
+  }
 }
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
 
@@ -57,5 +68,6 @@ if ($esito -ne 0) { throw 'StatiCrypt failed.' }
 $pagina = Join-Path $out 'index.html'
 if ((Get-Content $pagina -Raw) -match 'VS-RENDER') { throw 'The output still contains plaintext: not copied.' }
 Copy-Item $pagina (Join-Path $radice 'public\stage-map\index.html') -Force
+Set-Content $registro (Get-MapHash $src) -Encoding ascii
 Remove-Item -Recurse -Force $out
 Write-Output 'public/stage-map/index.html updated. Commit and push to publish.'
