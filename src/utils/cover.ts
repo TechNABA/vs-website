@@ -37,7 +37,8 @@ export function resolveCoverImage(slug: string | undefined, base: string = '/'):
   if (!slug) return null;
 
   // If the user already passed a full URL or a path starting with /, trust it.
-  if (slug.startsWith('http') || slug.startsWith('/')) {
+  // (a slug that merely starts with "http", like "http-streaming", is still a slug)
+  if (/^https?:\/\//i.test(slug) || slug.startsWith('/')) {
     return slug;
   }
 
