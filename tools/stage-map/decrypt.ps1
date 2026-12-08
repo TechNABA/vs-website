@@ -23,8 +23,17 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $tmp 'index.html'))) { th
 
 New-Item -ItemType Directory -Force $cartella | Out-Null
 $src = Join-Path $cartella 'index.html'
-if (Test-Path $src) { Move-Item $src "$src.bak" -Force }
-Move-Item (Join-Path $tmp 'index.html') $src
+$nuovo = Join-Path $tmp 'index.html'
+# a source identical to the published map needs no backup; a different one goes to .bak, but never over an
+# earlier .bak, which may hold edits not yet copied back (a second decrypt.ps1 in a row would erase them)
+if ((Test-Path $src) -and (Get-MapHash $src) -ne (Get-MapHash $nuovo)) {
+  if (Test-Path "$src.bak") {
+    Remove-Item -Recurse -Force $tmp
+    throw "$src.bak already exists and may hold edits not yet copied back: copy them, delete $src.bak, then run decrypt.ps1 again."
+  }
+  Move-Item $src "$src.bak"
+}
+Move-Item $nuovo $src -Force
 Set-Content (Join-Path $cartella 'published.sha256') (Get-MapHash $src) -Encoding ascii
 Remove-Item -Recurse -Force $tmp
 Write-Output "Source recovered in $src."
