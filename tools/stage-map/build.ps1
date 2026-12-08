@@ -20,9 +20,14 @@ if ((Test-Path $pubblicata) -and -not $NewPassword) {
   $salt = (Get-Content (Join-Path $qui 'staticrypt.json') -Raw | ConvertFrom-Json).salt
   $prova = $out   # git-ignored: the plaintext of the check never lands in a tracked folder
   if (Test-Path $prova) { Remove-Item -Recurse -Force $prova }
-  & npx --yes staticrypt@3.5.4 $pubblicata --decrypt -d $prova -c false -s $salt 2>$null | Out-Null
-  $apre = ($LASTEXITCODE -eq 0) -and (Test-Path (Join-Path $prova 'index.html'))
-  if (Test-Path $prova) { Remove-Item -Recurse -Force $prova }
+  try {
+    # no 2>$null: on PowerShell 5.1 a redirected stderr line (an "npm notice") is an error under Stop, and the plaintext would stay on disk.
+    # A wrong password is reported on stdout with exit 0: the outcome is whether the file was written.
+    & npx --yes staticrypt@3.5.4 $pubblicata --decrypt -d $prova -c false -s $salt | Out-Null
+    $apre = ($LASTEXITCODE -eq 0) -and (Test-Path (Join-Path $prova 'index.html'))
+  } finally {
+    if (Test-Path $prova) { Remove-Item -Recurse -Force $prova }
+  }
   if (-not $apre) { throw 'This password does not open the published map. Check it; to change the password on purpose, run build.ps1 -NewPassword.' }
 }
 if (Test-Path $out) { Remove-Item -Recurse -Force $out }
