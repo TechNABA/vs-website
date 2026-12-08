@@ -212,13 +212,20 @@ const dataJson = JSON.stringify(payload);
 
   // Close handlers
   closeBtn.addEventListener('click', closeModal);
-  // Close only if the press and the release both happened on the backdrop. The click event is not used: a press on
-  // the backdrop released inside the box (or a text selection that ends outside it) still fires a click on the modal
+  // Close only if the press and the release both happened on the backdrop. A press on the backdrop released inside
+  // the box (or a text selection that ends outside it) still fires a click on the modal, so the two are recorded
+  // first. The release is checked with elementFromPoint: a finger keeps its pointerdown target (implicit capture).
+  // The close itself waits for click: only the main button fires it, and on a phone closing earlier, on pointerup,
+  // would let the click that follows land on the card under the finger and open it again.
   let pressedOnBackdrop = false;
+  let releasedOnBackdrop = false;
   modal.addEventListener('pointerdown', (e) => { pressedOnBackdrop = e.target === modal; });
   modal.addEventListener('pointerup', (e) => {
-    if (pressedOnBackdrop && e.target === modal) closeModal();
-    pressedOnBackdrop = false;
+    releasedOnBackdrop = document.elementFromPoint(e.clientX, e.clientY) === modal;
+  });
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal && pressedOnBackdrop && releasedOnBackdrop) closeModal();
+    pressedOnBackdrop = releasedOnBackdrop = false;
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
