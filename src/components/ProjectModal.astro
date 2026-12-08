@@ -94,11 +94,15 @@ const dataJson = JSON.stringify(payload);
       }
     };
 
+    // the body goes into innerHTML: the text is escaped first, then the inline markup is added back
     const inline = (text) => {
-      return text
+      return esc(text)
         .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
         .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+        .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, label, url) => {
+          const href = url.trim();
+          return safeHref(href) ? `<a href="${href}" target="_blank" rel="noopener">${label}</a>` : label;
+        });
     };
 
     for (const raw of lines) {
@@ -129,6 +133,9 @@ const dataJson = JSON.stringify(payload);
 
   // titles and paths go into HTML attributes: a quote in a title must not end the attribute
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+  // a link is made only for http(s), mailto and relative paths (no colon before the first / ? #): javascript:, data: and the like stay plain text
+  const safeHref = (u) => /^(https?:|mailto:)/i.test(u) || !/^[^/?#]*:/.test(u);
 
   function statusLabel(s) {
     return s === 'wip' ? 'WIP' : s === 'planned' ? 'Planned' : null;
