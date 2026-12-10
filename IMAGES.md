@@ -12,5 +12,5 @@ Il sito prova in ordine: `.jpg` → `.jpeg` → `.png` → `.gif` → `.webp`, e
 ## Note
 
 - Dimensioni consigliate: 1600×900 px, sotto 500 KB per file
-- GIF animate: supportate
+- Animazioni: WebP animato, non GIF (4-10 volte più leggero): `ffmpeg -i X.gif -c:v libwebp_anim -lossless 0 -q:v 80 -loop 0 X.webp`
 - Case-insensitive: `Multi-User.jpg` e `multi-user.jpg` funzionano entrambi
