@@ -56,3 +56,6 @@ new password): run `decrypt.ps1` with the current password first.
 A new password does not cut off whoever has the old one: every earlier encrypted version of the map
 stays in the public repo's history and still opens with the old password. If the password leaks,
 changing it is not enough: the old versions have to leave the history too.
+Every password used so far, including those of the versions built before the 14-character check existed
+(before 2026-11-26), was random and at least 14 characters long: the old versions in the history are as
+hard to guess as the current one (owner, 2026-12-12).
