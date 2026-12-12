@@ -8,6 +8,7 @@
 $ErrorActionPreference = 'Stop'
 $qui = $PSScriptRoot
 . (Join-Path $qui 'common.ps1')
+$staticrypt = Install-StatiCrypt $qui
 $radice = (Resolve-Path (Join-Path $qui '..\..')).Path
 $pubblicata = Join-Path $radice 'public\stage-map\index.html'
 $cartella = Join-Path $qui 'src'
@@ -18,7 +19,7 @@ if (-not $env:STATICRYPT_PASSWORD) { throw 'Set $env:STATICRYPT_PASSWORD first.'
 $salt = (Get-Content (Join-Path $qui 'staticrypt.json') -Raw | ConvertFrom-Json).salt
 if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
 
-& npx --yes staticrypt@3.5.4 $pubblicata --decrypt -d $tmp -c false -s $salt
+& node $staticrypt $pubblicata --decrypt -d $tmp -c false -s $salt
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $tmp 'index.html'))) { throw 'Decryption failed: wrong password or salt.' }
 
 New-Item -ItemType Directory -Force $cartella | Out-Null

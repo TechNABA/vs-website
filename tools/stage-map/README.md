@@ -14,8 +14,13 @@ encrypted page is committed.
 | `build.ps1` | Encrypts `src/index.html` into `public/stage-map/index.html`. |
 | `decrypt.ps1` | Recovers `src/index.html` from the published page. |
 | `common.ps1` | Code shared by the two scripts. |
+| `package.json`, `package-lock.json` | StatiCrypt 3.5.4 and its dependencies, each at a locked version. |
 
 The password is not stored anywhere in the repository.
+
+The scripts run StatiCrypt from `node_modules\` here (git-ignored), not with `npx`. When it is missing or
+older than `package-lock.json` they install it first with `npm ci --ignore-scripts`, with the password
+removed from npm's environment: the first run on a machine needs Node.js and network access.
 
 ## Update the map
 
