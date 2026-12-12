@@ -10,4 +10,11 @@ export default defineConfig({
   site: 'https://virtualstudio.naba.it',
   //base: '/vs-website',
   integrations: [tailwind()],
+  // `astro dev` must not serve the stage map plaintext (tools/stage-map/src, out). Setting `deny`
+  // replaces Vite's default list, so the first three are its defaults; Vite matches against absolute paths.
+  vite: {
+    server: {
+      fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/tools/stage-map/**'] },
+    },
+  },
 });

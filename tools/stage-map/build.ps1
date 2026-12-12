@@ -13,6 +13,7 @@ param([switch]$NewPassword)
 $ErrorActionPreference = 'Stop'
 $qui = $PSScriptRoot
 . (Join-Path $qui 'common.ps1')
+$staticrypt = Install-StatiCrypt $qui
 $radice = (Resolve-Path (Join-Path $qui '..\..')).Path
 $src = Join-Path $qui 'src\index.html'
 $out = Join-Path $qui 'out'
@@ -32,9 +33,9 @@ if ((Test-Path $pubblicata) -and -not $NewPassword) {
   $prova = $out   # git-ignored: the plaintext of the check never lands in a tracked folder
   if (Test-Path $prova) { Remove-Item -Recurse -Force $prova }
   try {
-    # no 2>$null: on PowerShell 5.1 a redirected stderr line (an "npm notice") is an error under Stop, and the plaintext would stay on disk.
+    # no 2>$null: on PowerShell 5.1 a redirected stderr line is an error under Stop, and the plaintext would stay on disk.
     # A wrong password is reported on stdout with exit 0: the outcome is whether the file was written.
-    & npx --yes staticrypt@3.5.4 $pubblicata --decrypt -d $prova -c false -s $salt | Out-Null
+    & node $staticrypt $pubblicata --decrypt -d $prova -c false -s $salt | Out-Null
     $apre = ($LASTEXITCODE -eq 0) -and (Test-Path (Join-Path $prova 'index.html'))
     if ($apre) { $base = Get-MapHash (Join-Path $prova 'index.html') }
   } finally {
@@ -55,7 +56,7 @@ if (Test-Path $out) { Remove-Item -Recurse -Force $out }
 # the same salt every time (staticrypt.json), so a visitor's "remember me" survives an update;
 # StatiCrypt resolves the config path from the current folder, so it runs from this one with relative paths
 $argomenti = @(
-  '--yes', 'staticrypt@3.5.4', 'src\index.html', '-d', 'out', '-c', 'staticrypt.json', '--short',
+  'src\index.html', '-d', 'out', '-c', 'staticrypt.json', '--short',
   '-t', 'template-naba.html', '--remember', '30',
   '--template-title', 'NABA Virtual Studio',
   '--template-instructions', 'Enter the password you received with the link.',
@@ -65,7 +66,7 @@ $argomenti = @(
   '--template-error', 'Wrong password. Check it and try again.'
 )
 Push-Location $qui
-try { & npx @argomenti; $esito = $LASTEXITCODE } finally { Pop-Location }
+try { & node $staticrypt @argomenti; $esito = $LASTEXITCODE } finally { Pop-Location }
 if ($esito -ne 0) { throw 'StatiCrypt failed.' }
 
 $pagina = Join-Path $out 'index.html'

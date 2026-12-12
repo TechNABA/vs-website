@@ -9,6 +9,22 @@ function Assert-PublishedOnOrigin([string]$radice) {
   if ($LASTEXITCODE -ne 0) { throw "public/stage-map/index.html differs from origin/main (git exit code $LASTEXITCODE). Run git pull first; if the difference is your own build, push it." }
 }
 
+# StatiCrypt comes from package-lock.json, every dependency at a fixed version and hash, not from npx.
+# npm ci runs only when node_modules is missing or older than the lock (after a git pull that changed it),
+# with install scripts off and without the password in npm's environment. Returns the CLI script to run with node.
+function Install-StatiCrypt([string]$qui) {
+  $cli = Join-Path $qui 'node_modules\staticrypt\cli\index.js'
+  $installato = Join-Path $qui 'node_modules\.package-lock.json'   # written by npm at the end of every install
+  $lock = Join-Path $qui 'package-lock.json'
+  if ((Test-Path $cli) -and (Test-Path $installato) -and (Get-Item $installato).LastWriteTimeUtc -ge (Get-Item $lock).LastWriteTimeUtc) { return $cli }
+  $password = $env:STATICRYPT_PASSWORD
+  $env:STATICRYPT_PASSWORD = $null
+  Push-Location $qui
+  try { & npm ci --ignore-scripts --no-audit --no-fund | Out-Host; $esito = $LASTEXITCODE } finally { Pop-Location; $env:STATICRYPT_PASSWORD = $password }
+  if ($esito -ne 0 -or -not (Test-Path $cli)) { throw 'npm ci failed in tools\stage-map (offline?): StatiCrypt is not installed.' }
+  $cli
+}
+
 # SHA-256 of a map file (lowercase hex). StatiCrypt drops a leading UTF-8 BOM when it decrypts, so the hash
 # skips it: src\index.html and what comes out of the published page must give the same value.
 function Get-MapHash([string]$percorso) {

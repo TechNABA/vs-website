@@ -1,0 +1,8 @@
+{
+  "name": "stage-map-tools",
+  "private": true,
+  "description": "StatiCrypt for build.ps1 and decrypt.ps1, locked with package-lock.json",
+  "dependencies": {
+    "staticrypt": "3.5.4"
+  }
+}
